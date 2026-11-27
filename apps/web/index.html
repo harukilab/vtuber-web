@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vtuber-web</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside id="panel">
+        <h1>vtuber-web</h1>
+        <p class="muted">VRM tracking MVP. Upload model, pick source, calibrate, then broadcast with OBS.</p>
+        <label class="row">VRM file (upload dari web)
+          <input id="vrm-file" type="file" accept=".vrm" />
+        </label>
+        <label class="row">Background (GLB/GLTF/HDR)
+          <input id="bg-file" type="file" accept=".glb,.gltf,.hdr" />
+        </label>
+        <div class="row buttons">
+          <button id="reset-pose">Reset pose</button>
+          <button id="reset-camera">Reset camera</button>
+          <button id="clear-bg">Clear BG</button>
+        </div>
+        <div class="row buttons">
+          <button id="camera-start">Start camera</button>
+          <button id="camera-stop">Stop camera</button>
+        </div>
+        <div class="row buttons">
+          <button id="camera-calibrate">Calibrate camera facing</button>
+          <label class="small" style="display:flex;align-items:center;gap:6px;"><input id="camera-preview" type="checkbox" checked /> Preview</label>
+        </div>
+        <label class="row">Bridge WS URL
+          <input id="bridge-url" type="text" value="ws://127.0.0.1:8787" />
+        </label>
+        <div class="row buttons">
+          <button id="bridge-connect">Connect bridge</button>
+          <button id="bridge-disconnect">Disconnect</button>
+        </div>
+        <label class="row">Source mode
+          <select id="source-mode">
+            <option value="hybrid" selected>Hybrid (camera face + remote body)</option>
+            <option value="camera">Camera only</option>
+            <option value="remote">Remote/SlimeVR/VMC only</option>
+          </select>
+        </label>
+        <div class="row buttons">
+          <button id="remote-calibrate">Calibrate remote (T-pose)</button>
+          <button id="remote-calibrate-clear">Clear calibration</button>
+        </div>
+        <fieldset class="row">
+          <legend>Per-part source override</legend>
+          <label>Face <select id="override-face"><option value="auto" selected>Auto</option><option value="camera">Camera</option><option value="remote">Remote</option></select></label>
+          <label>Head <select id="override-head"><option value="auto" selected>Auto</option><option value="camera">Camera</option><option value="remote">Remote</option></select></label>
+          <label>Spine <select id="override-spine"><option value="auto" selected>Auto</option><option value="camera">Camera</option><option value="remote">Remote</option></select></label>
+          <label>Arms <select id="override-arms"><option value="auto" selected>Auto</option><option value="camera">Camera</option><option value="remote">Remote</option></select></label>
+          <label>Legs <select id="override-legs"><option value="auto" selected>Auto</option><option value="camera">Camera</option><option value="remote">Remote</option></select></label>
+        </fieldset>
+        <label class="row">MediaMTX WHIP URL (opsional)
+          <input id="whip-url" type="text" value="http://127.0.0.1:8889/live/stream/whip" />
+        </label>
+        <div class="row buttons">
+          <button id="whip-start">Start WHIP</button>
+          <button id="whip-stop">Stop WHIP</button>
+        </div>
+        <fieldset class="row">
+          <legend>OBS Browser Source</legend>
+          <label>URL (normal) <input id="obs-url-normal" type="text" readonly /></label>
+          <label>URL (clean/transparent) <input id="obs-url-clean" type="text" readonly /></label>
+          <p class="muted small">Copy <code>?obs=1</code> ke OBS untuk tampilan model saja (transparan, tanpa grid, kamera terkunci). Setup VRM/kamera via URL normal dengan OBS Interact, atau buka URL normal di browser dulu.</p>
+        </fieldset>
+        <p class="muted small">Default: OBS Browser Source → MediaMTX. WHIP langsung dari browser butuh <code>VITE_ENABLE_WHIP=true</code>.</p>
+        <video id="camera-video" playsinline muted style="width:100%;margin-top:8px;border-radius:6px;display:none;"></video>
+        <div id="status" class="status">Status: idle</div>
+        <pre id="debug-log" class="small" style="white-space:pre-wrap;max-height:140px;overflow:auto;margin:8px 0;padding:8px;background:#111;border-radius:6px;color:#f88;">Debug: (no errors)</pre>
+        <ul class="muted small" id="status-list">
+          <li id="status-vrm">VRM: none</li>
+          <li id="status-bg">Background: default</li>
+          <li id="status-camera">Camera tracking: idle</li>
+          <li id="status-bridge">Bridge: disconnected</li>
+          <li id="status-freshness">Sources: cam: off · remote: off</li>
+          <li id="status-stream">Stream: OBS → MediaMTX default</li>
+        </ul>
+      </aside>
+      <main id="viewport"></main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

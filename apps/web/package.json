@@ -1,0 +1,24 @@
+{
+  "name": "@vtuber-web/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "@pixiv/three-vrm": "^3.4.0",
+    "@vtuber-web/shared": "0.1.0",
+    "kalidokit": "^1.1.5",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.174.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.2.0"
+  }
+}

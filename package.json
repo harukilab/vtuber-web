@@ -1,0 +1,24 @@
+{
+  "name": "vtuber-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Web-based VRM VTuber app with camera/SlimeVR/VMC inputs and MediaMTX broadcast path",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bash scripts/dev.sh",
+    "dev:web": "npm run -w @vtuber-web/web dev",
+    "dev:bridge": "npm run -w @vtuber-web/bridge dev",
+    "start:web": "npm run -w @vtuber-web/web preview",
+    "build": "npm run -ws --if-present build",
+    "typecheck": "npm run -ws --if-present typecheck",
+    "test": "npm run -ws --if-present test",
+    "smoke:bridge": "node scripts/smoke-bridge.mjs",
+    "lint": "npm run -ws --if-present lint"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
