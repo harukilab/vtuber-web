@@ -564,12 +564,15 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       setBridgeStatus('disconnected');
       setStreamStatus(import.meta.env.VITE_ENABLE_WHIP === 'true' ? 'WHIP ready (optional)' : 'OBS Browser Source mode ready');
       setFreshnessStatus('cam: off · remote: off');
+      // WS aktif sejak awal sesi; tombol Connect bridge tetap bisa untuk ganti URL.
       if (controllerMode) {
+        connectBridge(bridgeWsUrl());
         setStatus('controller mode: 3D render off, relay pose ke bridge');
       } else if (obsMode) {
         connectOutput(bridgeWsUrl());
         setStatus('OBS output mode: menunggu pose dari controller');
       } else {
+        connectBridge(bridgeWsUrl());
         setStatus('ready - upload VRM from web');
       }
 

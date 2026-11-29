@@ -80,7 +80,7 @@ Restart dev server Vite. Tombol **Start WHIP / Stop WHIP** akan aktif.
 2. Buka **controller** di browser: `http://127.0.0.1:5173/?controller=1`
    - UI, kamera, bridge tracking, blending, kalibrasi tetap jalan.
    - Render 3D mati; setiap frame hasil blending dikirim ke bridge sebagai `tracking.relay`.
-   - Klik **Connect bridge** (wajib).
+   - WS bridge auto-connect saat halaman dibuka; tidak perlu klik **Connect bridge** kecuali ingin ganti URL.
 3. Upload VRM **satu kali** lewat panel web (input "VRM file"). Bridge menyimpannya ke `storage/vrm/model.vrm` dan menyajikannya di `http://127.0.0.1:8788/api/vrm`. Halaman output otomatis mengambilnya saat dibuka, jadi tidak perlu upload lagi.
    - Alternatif tanpa bridge HTTP: taruh file di `apps/web/public/vrm/model.vrm` lalu pakai `?obs=1&vrm=/vrm/model.vrm`.
    - Jika perlu panel di halaman output (misal upload manual/background): `?obs=1&setup=1`.
@@ -97,7 +97,7 @@ VITE_VRM_API_URL=http://127.0.0.1:8788/api/vrm
 Bridge HTTP (env): `BRIDGE_HTTP_HOST`, `BRIDGE_HTTP_PORT` (default `8788`), `VRM_STORAGE_DIR` (default `storage/vrm`). Endpoint `POST /api/vrm` menerima body mentah file `.vrm`, `GET /api/vrm` mengembalikan file terakhir. CORS diizinkan; maksimal 100 MB.
 
 Catatan:
-- Halaman `?obs=1` harus tetap terlihat (jangan minimize) supaya `requestAnimationFrame` tidak di-throttle.
+- Halaman `?obs=1` harus tetap terlihat (jangan minimize) supaya `requestAnimationFrame` tidak di-throttle. Kalau controller mati, relay berhenti dan avatar kembali ke pose rest setelah ~1,2 detik.
 - VRM tersimpan di server bridge (bukan di browser), jadi controller dan halaman OBS memakai model yang sama. `?vrm=/path/model.vrm` meng-override URL server; file harus bisa di-fetch (origin sama / CORS mengizinkan).
 - WHIP dari browser tetap opsional/feature-flagged; jalur default tetap OBS yang publish ke MediaMTX.
 

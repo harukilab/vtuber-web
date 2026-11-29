@@ -45,7 +45,7 @@ apps/bridge (fan-out role=output)
 - `?controller=1`: UI + tracking aktif, `WebGLRenderer` tidak dibuat / `render()` tidak dipanggil.
 - `?obs=1`: hanya render VRM + transparan; auto-connect ke bridge via `VITE_BRIDGE_WS_URL` (default `ws://127.0.0.1:8787`) dengan `role=output`.
 - Client `role=output` **hanya** menerima `tracking.relay`; frame OSC mentah tidak dikirim ke sana (tidak ada double-write bone).
-- Controller harus klik **Connect bridge** agar relay aktif. Kalau controller belum connect, halaman OBS menampilkan pose terakhir / diam.
+- Controller dan halaman OBS auto-connect WS ke bridge sejak awal sesi (default `ws://127.0.0.1:8787`); tombol **Connect bridge** tetap tersedia untuk ganti URL. Kalau controller mati, relay berhenti dan avatar OBS pelan-pelan kembali ke pose rest.
 - VRM di-upload sekali ke bridge HTTP (`POST /api/vrm`) lalu auto-load di semua halaman via `GET /api/vrm`.
 
 ## 3. Batasan penting
