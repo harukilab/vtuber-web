@@ -10,3 +10,7 @@ coverage/
 .tmp/
 /mediamtx/
 apps/web/.env.local
+
+# VRM hasil upload user (jangan di-commit)
+apps/bridge/storage/
+storage/

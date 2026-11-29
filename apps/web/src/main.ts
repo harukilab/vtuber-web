@@ -1,6 +1,7 @@
 import './style.css';
 import { BODY_PARTS, type BodyPart, type SourcePreference } from '@vtuber-web/shared';
 import { createApp } from './app';
+import { vrmApiUrl } from './config';
 
 const viewport = document.getElementById('viewport');
 const vrmFile = document.getElementById('vrm-file');
@@ -60,7 +61,7 @@ const overrideSelects = BODY_PARTS.map((part) => {
 });
 
 const whipEnabled = import.meta.env.VITE_ENABLE_WHIP === 'true';
-const vrmApiUrl = import.meta.env.VITE_VRM_API_URL || 'http://127.0.0.1:8788/api/vrm';
+const vrmSaveUrl = vrmApiUrl();
 bridgeUrl.value = import.meta.env.VITE_BRIDGE_WS_URL || bridgeUrl.value;
 whipUrl.value = import.meta.env.VITE_MEDIAMTX_WHIP_URL || whipUrl.value;
 whipStart.disabled = !whipEnabled;
@@ -82,7 +83,7 @@ vrmFile.addEventListener('change', async () => {
   if (!file) return;
   await app.loadVrmFromFile(file);
   try {
-    await app.uploadVrmToServer(file, vrmApiUrl);
+    await app.uploadVrmToServer(file, vrmSaveUrl);
   } catch (err) {
     pushDebug(`VRM server save failed: ${err instanceof Error ? err.message : String(err)}`);
   }

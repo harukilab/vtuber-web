@@ -15,6 +15,7 @@ import { createCameraTracker, type CameraTracker } from './tracking/camera';
 import { createBridgeClient, type BridgeClient } from './tracking/bridge';
 import { mergeFrames, type SourceMode } from './tracking/blender';
 import { createWhipPublisher, type WhipPublisher } from './stream/whip';
+import { bridgeWsUrl, vrmApiUrl } from './config';
 
 export interface AppElements {
   viewport: HTMLElement;
@@ -566,8 +567,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       if (controllerMode) {
         setStatus('controller mode: 3D render off, relay pose ke bridge');
       } else if (obsMode) {
-        const relayUrl = import.meta.env.VITE_BRIDGE_WS_URL || 'ws://127.0.0.1:8787';
-        connectOutput(relayUrl);
+        connectOutput(bridgeWsUrl());
         setStatus('OBS output mode: menunggu pose dari controller');
       } else {
         setStatus('ready - upload VRM from web');
@@ -575,7 +575,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
 
       // OBS Browser Source tidak bisa memakai file input: ambil VRM yang tersimpan di server.
       const explicitVrmUrl = params.get('vrm');
-      const vrmUrl = explicitVrmUrl || (!controllerMode ? import.meta.env.VITE_VRM_API_URL : undefined);
+      const vrmUrl = explicitVrmUrl || (!controllerMode ? vrmApiUrl() : undefined);
       if (vrmUrl) void loadVrmFromUrl(vrmUrl, !explicitVrmUrl);
       raf = window.requestAnimationFrame(frame);
     },
