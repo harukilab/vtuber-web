@@ -19,6 +19,7 @@
 - [x] VRM tersimpan di server bridge (`POST/GET /api/vrm`, `storage/vrm/model.vrm`), auto-load di semua halaman tanpa upload ulang.
 - [x] Background/HDR tersimpan di server (`POST/GET /api/background`), auto-load di semua halaman.
 - [x] Siap livestream: `mediamtx.yml` + `npm run start:mediamtx`, throttle relay 30 Hz, FPS cap 30, auto-start kamera, indikator relay.
+- [x] Mode HTTPS (`npm run dev:https`) + proxy Vite `/ws` dan `/api` untuk Browser Source yang memblokir cleartext HTTP.
 
 ## Sedang dikerjakan
 - [ ] Tidak ada task aktif; verifikasi selesai sampai batas environment ini.

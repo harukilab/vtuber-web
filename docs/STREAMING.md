@@ -5,15 +5,17 @@ Dua jalur:
 ## A. Default (disarankan): OBS Browser Source (tanpa MediaMTX)
 Paling sederhana untuk capture avatar di OBS.
 
-1. Jalankan web app: `npm run dev:web`.
+1. Jalankan web app: `npm run dev:https` (disarankan untuk Browser Source; menghindari `ERR_CLEARTEXT_NOT_PERMITTED`). Kalau client mengizinkan HTTP, `npm run dev` juga bisa.
 2. Di OBS, tambahkan **Browser Source**:
-   - URL normal (dengan panel): `http://127.0.0.1:5173`
-   - URL clean/OBS (tanpa panel, transparan, tanpa grid): `http://127.0.0.1:5173/?obs=1`
+   - URL normal (dengan panel): `https://localhost:5173/`
+   - URL clean/OBS (tanpa panel, transparan, tanpa grid): `https://localhost:5173/?obs=1`
    - Width/Height: sesuai scene (mis. 1280x720 / 1920x1080)
    - FPS: 30
    - Aktifkan "Shutdown source when not visible" jika perlu hemat CPU.
 3. Untuk hasil transparan di OBS, gunakan `?obs=1` dan jangan pakai background scene gelap, atau set background transparan.
 4. Jika ingin output ke platform/RTMP, OBS yang encode/streaming langsung (tanpa MediaMTX).
+
+> `dev:https` memakai sertifikat self-signed (`@vitejs/plugin-basic-ssl`). Jika Browser Source menolak sertifikat, klik *ignore certificate errors* / trust sertifikat lokal, atau pakai HTTP `http://127.0.0.1:5173/?obs=1` pada client yang mengizinkan cleartext loopback. Semua request WS/API sudah lewat origin web (`/ws`, `/api`), jadi tidak ada mixed content.
 
 ## A2. OBS Browser Source → MediaMTX (opsional, untuk re-stream/HLS/WebRTC)
 Gunakan ini hanya kalau butuh MediaMTX sebagai server distribusi.
@@ -76,8 +78,8 @@ Restart dev server Vite. Tombol **Start WHIP / Stop WHIP** akan aktif.
 ## D. Split controller + halaman output (render 3D di controller dimatikan)
  Pakai ini kalau komputer controller mau ringan dan yang muncul di OBS cuma karakter.
 
-1. Jalankan bridge: `npm run dev:bridge` (default `ws://127.0.0.1:8787`).
-2. Buka **controller** di browser: `http://127.0.0.1:5173/?controller=1`
+1. Jalankan web + bridge: `npm run dev:https` (atau `npm run dev` untuk HTTP).
+2. Buka **controller** di browser: `https://localhost:5173/?controller=1`
    - UI, kamera, bridge tracking, blending, kalibrasi tetap jalan. Kamera auto-start (butuh izin browser sekali; disable dengan `?camera=0`).
    - Render 3D mati; frame hasil blending dikirim ke bridge sebagai `tracking.relay`, dibatasi maksimal 30 Hz.
    - WS bridge auto-connect saat halaman dibuka; tidak perlu klik **Connect bridge** kecuali ingin ganti URL. Status `Relay: live/idle/offline` ada di panel.
@@ -85,14 +87,14 @@ Restart dev server Vite. Tombol **Start WHIP / Stop WHIP** akan aktif.
    - Alternatif tanpa bridge HTTP: taruh file di `apps/web/public/vrm/model.vrm` lalu pakai `?obs=1&vrm=/vrm/model.vrm`.
    - Jika perlu panel di halaman output (misal upload manual/background): `?obs=1&setup=1`.
    - Halaman ini auto-connect ke bridge sebagai `role=output` dan menerima pose dari controller.
-4. Di OBS: **Browser Source** ke `http://127.0.0.1:5173/?obs=1` (transparan, tanpa panel/grid).
+4. Di OBS: **Browser Source** ke `https://localhost:5173/?obs=1` (transparan, tanpa panel/grid).
 5. OBS → Stream → WHIP `http://127.0.0.1:8889/live/stream/whip` (atau RTMP) → MediaMTX. verifikasi seperti A2.
 
-Env opsional untuk halaman output:
+Default sudah memakai proxy Vite (`/ws`, `/api`), otomatis menyesuaikan http/https. Env hanya untuk override:
 ```dotenv
-VITE_BRIDGE_WS_URL=ws://127.0.0.1:8787
-VITE_VRM_API_URL=http://127.0.0.1:8788/api/vrm
-VITE_BG_API_URL=http://127.0.0.1:8788/api/background
+VITE_BRIDGE_WS_URL=wss://host:5173/ws
+VITE_VRM_API_URL=/api/vrm
+VITE_BG_API_URL=/api/background
 ```
 
 Bridge HTTP (env): `BRIDGE_HTTP_HOST`, `BRIDGE_HTTP_PORT` (default `8788`), `VRM_STORAGE_DIR` (default `storage/vrm`). Endpoint:

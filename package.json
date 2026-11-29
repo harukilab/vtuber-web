@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "bash scripts/dev.sh",
     "dev:web": "npm run -w @vtuber-web/web dev",
+    "dev:https": "VITE_HTTPS=1 npm run dev",
     "dev:bridge": "npm run -w @vtuber-web/bridge dev",
     "start:web": "npm run -w @vtuber-web/web preview",
     "start:mediamtx": "bash scripts/start-mediamtx.sh",

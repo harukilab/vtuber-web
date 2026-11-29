@@ -1,7 +1,7 @@
 import './style.css';
 import { BODY_PARTS, type BodyPart, type SourcePreference } from '@vtuber-web/shared';
 import { createApp } from './app';
-import { backgroundApiUrl, vrmApiUrl } from './config';
+import { backgroundApiUrl, bridgeWsUrl, vrmApiUrl } from './config';
 
 const viewport = document.getElementById('viewport');
 const vrmFile = document.getElementById('vrm-file');
@@ -64,7 +64,7 @@ const overrideSelects = BODY_PARTS.map((part) => {
 const whipEnabled = import.meta.env.VITE_ENABLE_WHIP === 'true';
 const vrmSaveUrl = vrmApiUrl();
 const bgSaveUrl = backgroundApiUrl();
-bridgeUrl.value = import.meta.env.VITE_BRIDGE_WS_URL || bridgeUrl.value;
+bridgeUrl.value = bridgeWsUrl();
 whipUrl.value = import.meta.env.VITE_MEDIAMTX_WHIP_URL || whipUrl.value;
 whipStart.disabled = !whipEnabled;
 whipStop.disabled = !whipEnabled;
