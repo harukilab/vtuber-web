@@ -3,7 +3,7 @@
 > Catatan untuk agent berikutnya. Update file ini setiap selesai task signifikan. Jaga ringkas & faktual.
 
 ## Status
-- **Tanggal update**: 2026-11-23
+- **Tanggal update**: 2026-11-29
 - **Fase**: 3/4/6 lanjutan — **selesai untuk MVP ringkas**; runtime device belum diuji.
 - **Ringkasan**: SlimeVR VRChat OSC + VMC mapping nyata, kalibrasi offset T-pose, per-part source override, indikator stale/FPS, unit test parser, docs tracker/smoke, dan script dev/start sudah ditambahkan. Typecheck + build + test lulus.
 
@@ -15,6 +15,8 @@
 - [x] Fase 4: blender `camera|remote|hybrid`, freshness 1.5s, per-part override (face/head/spine/arms/legs), indikator stale + FPS.
 - [x] Fase 5: WHIP opsional feature-flagged + panduan OBS→MediaMTX di `docs/STREAMING.md`.
 - [x] Fase 6 (sebagian): `docs/TRACKERS.md`, `docs/SMOKE.md`, `npm run dev`, `npm run start:web`, unit test mapping OSC.
+- [x] Split controller/output: `?controller=1` matikan render 3D + relay frame hasil blending via bridge (`tracking.relay`, `role=output`) ke `?obs=1` untuk OBS Browser Source → MediaMTX.
+- [x] VRM tersimpan di server bridge (`POST/GET /api/vrm`, `storage/vrm/model.vrm`), auto-load di semua halaman tanpa upload ulang.
 
 ## Sedang dikerjakan
 - [ ] Tidak ada task aktif; verifikasi selesai sampai batas environment ini.
@@ -47,6 +49,8 @@
 - `npm test` — **lulus** (4 test mapping SlimeVR/VMC di bridge).
 - `npm run smoke:bridge` — **lulus** (WS+OSC sample; frames `slimevr,vmc` diterima).
 - `npm run -w @vtuber-web/web build` — **lulus** (warning chunk >500 kB wajar untuk Three.js).
+- Smoke relay WS bridge — **lulus**: relay hanya ke `role=output`, frame mentah hanya ke controller.
+- Smoke upload/fetch VRM bridge HTTP — **lulus** (`POST` lalu `GET /api/vrm` mengembalikan bytes yang sama).
 - Endpoint WHIP dan device nyata belum diuji runtime: MediaMTX tidak berjalan saat verifikasi.
 
 ## Blokir / risiko
@@ -64,3 +68,4 @@
 - 2026-11-23: Fase 2 kamera MediaPipe+Kalidokit.
 - 2026-11-23: Fase 3 bridge OSC/VMC dasar; Fase 4 blender + source mode; Fase 5 WHIP.
 - 2026-11-23: SlimeVR VRChat OSC mapping + VMC alias/root, kalibrasi remote, per-part override, stale/FPS UI, unit test, docs TRACKERS/SMOKE, script dev.
+- 2026-11-29: Mode controller terpisah (render off) + relay `tracking.relay` lewat bridge ke halaman output/OBS; VRM disimpan di server bridge.

@@ -24,6 +24,7 @@ const whipStart = document.getElementById('whip-start');
 const whipStop = document.getElementById('whip-stop');
 const obsUrlNormal = document.getElementById('obs-url-normal');
 const obsUrlClean = document.getElementById('obs-url-clean');
+const obsUrlController = document.getElementById('obs-url-controller');
 const status = document.getElementById('status');
 const statusVrm = document.getElementById('status-vrm');
 const statusBg = document.getElementById('status-bg');
@@ -39,7 +40,7 @@ const ok = viewport instanceof HTMLElement && vrmFile instanceof HTMLInputElemen
   && bridgeUrl instanceof HTMLInputElement && bridgeConnect instanceof HTMLButtonElement && bridgeDisconnect instanceof HTMLButtonElement
   && sourceMode instanceof HTMLSelectElement && remoteCalibrate instanceof HTMLButtonElement && remoteCalibrateClear instanceof HTMLButtonElement
   && whipUrl instanceof HTMLInputElement && whipStart instanceof HTMLButtonElement && whipStop instanceof HTMLButtonElement
-  && obsUrlNormal instanceof HTMLInputElement && obsUrlClean instanceof HTMLInputElement
+  && obsUrlNormal instanceof HTMLInputElement && obsUrlClean instanceof HTMLInputElement && obsUrlController instanceof HTMLInputElement
   && status instanceof HTMLElement && statusVrm instanceof HTMLElement && statusBg instanceof HTMLElement
   && statusCamera instanceof HTMLElement && statusBridge instanceof HTMLElement && statusFreshness instanceof HTMLElement && statusStream instanceof HTMLElement
   && debugLog instanceof HTMLElement;
@@ -59,6 +60,7 @@ const overrideSelects = BODY_PARTS.map((part) => {
 });
 
 const whipEnabled = import.meta.env.VITE_ENABLE_WHIP === 'true';
+const vrmApiUrl = import.meta.env.VITE_VRM_API_URL || 'http://127.0.0.1:8788/api/vrm';
 bridgeUrl.value = import.meta.env.VITE_BRIDGE_WS_URL || bridgeUrl.value;
 whipUrl.value = import.meta.env.VITE_MEDIAMTX_WHIP_URL || whipUrl.value;
 whipStart.disabled = !whipEnabled;
@@ -67,6 +69,7 @@ whipStop.disabled = !whipEnabled;
 const baseUrl = window.location.origin + window.location.pathname;
 obsUrlNormal.value = baseUrl;
 obsUrlClean.value = `${baseUrl}?obs=1`;
+obsUrlController.value = `${baseUrl}?controller=1`;
 
 const app = createApp({
   viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, cameraVideo,
@@ -74,7 +77,17 @@ const app = createApp({
 });
 app.start();
 
-vrmFile.addEventListener('change', async () => { const file = vrmFile.files?.[0]; if (file) { await app.loadVrmFromFile(file); vrmFile.value = ''; } });
+vrmFile.addEventListener('change', async () => {
+  const file = vrmFile.files?.[0];
+  if (!file) return;
+  await app.loadVrmFromFile(file);
+  try {
+    await app.uploadVrmToServer(file, vrmApiUrl);
+  } catch (err) {
+    pushDebug(`VRM server save failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  vrmFile.value = '';
+});
 bgFile.addEventListener('change', async () => { const file = bgFile.files?.[0]; if (file) { await app.loadBackgroundFromFile(file); bgFile.value = ''; } });
 resetPose.addEventListener('click', () => app.resetPose());
 resetCamera.addEventListener('click', () => app.resetCamera());
@@ -105,6 +118,6 @@ window.addEventListener('beforeunload', () => app.dispose());
 // OBS clean mode: hide control panel and render transparent canvas.
 // Use: http://host:5177/?obs=1  (or &transparent=1&grid=0)
 const params = new URLSearchParams(window.location.search);
-if (params.get('obs') === '1' || params.get('clean') === '1') {
+if ((params.get('obs') === '1' || params.get('clean') === '1') && params.get('setup') !== '1') {
   document.body.classList.add('obs-mode');
 }

@@ -73,6 +73,34 @@ Restart dev server Vite. Tombol **Start WHIP / Stop WHIP** akan aktif.
 - MediaMTX log harus menunjukkan session WebRTC dan path `live/stream`.
 - Cek HLS/WebRTC play page seperti di atas.
 
+## D. Split controller + halaman output (render 3D di controller dimatikan)
+ Pakai ini kalau komputer controller mau ringan dan yang muncul di OBS cuma karakter.
+
+1. Jalankan bridge: `npm run dev:bridge` (default `ws://127.0.0.1:8787`).
+2. Buka **controller** di browser: `http://127.0.0.1:5173/?controller=1`
+   - UI, kamera, bridge tracking, blending, kalibrasi tetap jalan.
+   - Render 3D mati; setiap frame hasil blending dikirim ke bridge sebagai `tracking.relay`.
+   - Klik **Connect bridge** (wajib).
+3. Upload VRM **satu kali** lewat panel web (input "VRM file"). Bridge menyimpannya ke `storage/vrm/model.vrm` dan menyajikannya di `http://127.0.0.1:8788/api/vrm`. Halaman output otomatis mengambilnya saat dibuka, jadi tidak perlu upload lagi.
+   - Alternatif tanpa bridge HTTP: taruh file di `apps/web/public/vrm/model.vrm` lalu pakai `?obs=1&vrm=/vrm/model.vrm`.
+   - Jika perlu panel di halaman output (misal upload manual/background): `?obs=1&setup=1`.
+   - Halaman ini auto-connect ke bridge sebagai `role=output` dan menerima pose dari controller.
+4. Di OBS: **Browser Source** ke `http://127.0.0.1:5173/?obs=1` (transparan, tanpa panel/grid).
+5. OBS → Stream → WHIP `http://127.0.0.1:8889/live/stream/whip` (atau RTMP) → MediaMTX. verifikasi seperti A2.
+
+Env opsional untuk halaman output:
+```dotenv
+VITE_BRIDGE_WS_URL=ws://127.0.0.1:8787
+VITE_VRM_API_URL=http://127.0.0.1:8788/api/vrm
+```
+
+Bridge HTTP (env): `BRIDGE_HTTP_HOST`, `BRIDGE_HTTP_PORT` (default `8788`), `VRM_STORAGE_DIR` (default `storage/vrm`). Endpoint `POST /api/vrm` menerima body mentah file `.vrm`, `GET /api/vrm` mengembalikan file terakhir. CORS diizinkan; maksimal 100 MB.
+
+Catatan:
+- Halaman `?obs=1` harus tetap terlihat (jangan minimize) supaya `requestAnimationFrame` tidak di-throttle.
+- VRM tersimpan di server bridge (bukan di browser), jadi controller dan halaman OBS memakai model yang sama. `?vrm=/path/model.vrm` meng-override URL server; file harus bisa di-fetch (origin sama / CORS mengizinkan).
+- WHIP dari browser tetap opsional/feature-flagged; jalur default tetap OBS yang publish ke MediaMTX.
+
 ## Catatan penting
 - Browser tidak bisa publish RTMP langsung; RTMP lewat OBS/FFmpeg/encoder eksternal. Panel "Custom RTMP" di app hanya membantu menyusun URL/key untuk OBS.
 - Codec WebRTC tergantung browser; MediaMTX mendukung AV1/VP9/VP8/H265/H264 untuk video dan Opus/G722/G711 untuk audio.

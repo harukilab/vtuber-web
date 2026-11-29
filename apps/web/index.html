@@ -10,7 +10,7 @@
       <aside id="panel">
         <h1>vtuber-web</h1>
         <p class="muted">VRM tracking MVP. Upload model, pick source, calibrate, then broadcast with OBS.</p>
-        <label class="row">VRM file (upload dari web)
+        <label class="row">VRM file (upload sekali, tersimpan di server bridge)
           <input id="vrm-file" type="file" accept=".vrm" />
         </label>
         <label class="row">Background (GLB/GLTF/HDR)
@@ -66,7 +66,8 @@
           <legend>OBS Browser Source</legend>
           <label>URL (normal) <input id="obs-url-normal" type="text" readonly /></label>
           <label>URL (clean/transparent) <input id="obs-url-clean" type="text" readonly /></label>
-          <p class="muted small">Copy <code>?obs=1</code> ke OBS untuk tampilan model saja (transparan, tanpa grid, kamera terkunci). Setup VRM/kamera via URL normal dengan OBS Interact, atau buka URL normal di browser dulu.</p>
+          <label>URL (controller, render off) <input id="obs-url-controller" type="text" readonly /></label>
+          <p class="muted small"><code>?controller=1</code> = tracking + UI tanpa render 3D; frame hasil blending dikirim ke bridge. <code>?obs=1</code> = halaman output (VRM + transparan) yang menerima pose dari controller dan ditangkap OBS Browser Source. VRM yang di-upload otomatis tersimpan di server bridge, jadi OBS cukup pakai <code>?obs=1</code>. Alternatif: <code>?obs=1&amp;vrm=/vrm/model.vrm</code> atau <code>?obs=1&amp;setup=1</code> (panel tampil).</p>
         </fieldset>
         <p class="muted small">Default: OBS Browser Source → MediaMTX. WHIP langsung dari browser butuh <code>VITE_ENABLE_WHIP=true</code>.</p>
         <video id="camera-video" playsinline muted style="width:100%;margin-top:8px;border-radius:6px;display:none;"></video>

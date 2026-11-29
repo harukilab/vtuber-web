@@ -33,6 +33,7 @@ export interface App {
   start(): void;
   dispose(): void;
   loadVrmFromFile(file: File): Promise<void>;
+  uploadVrmToServer(file: File, url: string): Promise<void>;
   loadBackgroundFromFile(file: File): Promise<void>;
   resetPose(): void;
   resetCamera(): void;
@@ -42,6 +43,7 @@ export interface App {
   calibrateCameraFacing(): void;
   setCameraPreview(enabled: boolean): void;
   connectBridge(url: string): void;
+  connectOutput(url: string): void;
   disconnectBridge(): void;
   setSourceMode(mode: SourceMode): void;
   setPartOverride(part: BodyPart, pref: SourcePreference): void;
@@ -58,15 +60,20 @@ const CAM_TARGET = new THREE.Vector3(0, 1.3, 0);
 export function createApp({ viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, cameraVideo, onDebug }: AppElements): App {
   const params = new URLSearchParams(window.location.search);
   const obsMode = params.get('obs') === '1' || params.get('clean') === '1';
+  const setupMode = params.get('setup') === '1';
+  // Controller: tracking + UI saja. Render 3D dimatikan; frame dikirim ke halaman output via bridge.
+  const controllerMode = params.get('controller') === '1' || params.get('render') === '0';
   const transparentBg = obsMode || params.get('transparent') === '1';
   const hideGrid = obsMode || params.get('grid') === '0';
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  if (transparentBg) renderer.setClearAlpha(0);
-  viewport.appendChild(renderer.domElement);
+  const renderer = controllerMode ? undefined : new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    if (transparentBg) renderer.setClearAlpha(0);
+    viewport.appendChild(renderer.domElement);
+  }
 
   const scene = new THREE.Scene();
   scene.background = transparentBg ? null : new THREE.Color(DEFAULT_BG);
@@ -74,10 +81,12 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
   const camera = new THREE.PerspectiveCamera(30, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
   camera.position.copy(CAM_POS);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.copy(CAM_TARGET);
-  controls.enabled = !obsMode;
-  controls.update();
+  const controls = renderer ? new OrbitControls(camera, renderer.domElement) : undefined;
+  if (controls) {
+    controls.target.copy(CAM_TARGET);
+    controls.enabled = !obsMode;
+    controls.update();
+  }
 
   const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
   dirLight.position.set(1, 2, 2);
@@ -137,7 +146,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     const h = viewport.clientHeight || 1;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
+    renderer?.setSize(w, h);
   }
 
   function frame() {
@@ -145,7 +154,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     relaxIdleBones(Date.now());
     vrm?.update(dt);
     updateFreshness(Date.now());
-    renderer.render(scene, camera);
+    renderer?.render(scene, camera);
     raf = window.requestAnimationFrame(frame);
   }
 
@@ -184,6 +193,31 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       setStatus(`VRM load failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       URL.revokeObjectURL(url);
+    }
+  }
+
+  async function uploadVrmToServer(file: File, url: string) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    setStatus(`VRM tersimpan di server: ${file.name}`);
+  }
+
+  async function loadVrmFromUrl(url: string, quietIfMissing = false) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.status === 404 && quietIfMissing) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const name = url.split('?')[0].split('/').pop() || 'model.vrm';
+      await loadVrmFromFile(new File([blob], name, { type: blob.type || 'application/octet-stream' }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (quietIfMissing) dbg(`auto-load VRM skipped: ${msg}`);
+      else setStatus(`auto-load VRM failed: ${msg}`);
     }
   }
 
@@ -345,6 +379,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     if (key === 'camera') rawCameraFrame = frame;
     latest[key] = key === 'remote' ? applyRemoteCalibration(frame) : applyCalibration(frame, cameraCalibration);
     const merged = mergeFrames(latest, sourceMode, partOverrides);
+    if (controllerMode) bridgeClient?.sendRelay(merged);
     const applied = applyToVrm(merged);
     if (Date.now() - lastIngestLog > 2000) {
       const miss = applied.missed?.length ? ` missed=[${applied.missed.join(',')}]` : '';
@@ -433,8 +468,10 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
 
   function resetCamera() {
     camera.position.copy(CAM_POS);
-    controls.target.copy(CAM_TARGET);
-    controls.update();
+    if (controls) {
+      controls.target.copy(CAM_TARGET);
+      controls.update();
+    }
     setStatus('camera reset');
   }
 
@@ -460,16 +497,25 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     setStatus('camera tracking stopped');
   }
 
-  function connectBridge(url: string) {
+  function connectBridge(url: string, role: 'controller' | 'output' = 'controller') {
     if (!url) { setBridgeStatus('missing URL'); return; }
     bridgeClient?.disconnect();
     bridgeClient = createBridgeClient({
       url,
-      onFrame: (frame) => { if (frame.source !== 'camera') ingestFrame(frame); },
+      role,
+      onFrame: (frame) => {
+        // Halaman output menerima frame hasil blending controller (sudah final).
+        if (role === 'output') { ingestFrame(frame); return; }
+        if (frame.source !== 'camera') ingestFrame(frame);
+      },
       onStatus: (s, detail) => setBridgeStatus(detail ? `${s}: ${detail}` : s),
     });
     bridgeClient.connect();
-    setStatus(`connecting bridge ${url}`);
+    setStatus(`connecting bridge ${url} (${role})`);
+  }
+
+  function connectOutput(url: string) {
+    connectBridge(url, 'output');
   }
 
   function disconnectBridge() {
@@ -491,6 +537,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
 
   async function startWhip(url: string) {
     if (!url) { setStreamStatus('missing WHIP URL'); return; }
+    if (!renderer) { setStreamStatus('WHIP tidak tersedia di mode controller (tanpa canvas)'); return; }
     whipPublisher = createWhipPublisher({
       canvas: renderer.domElement,
       url,
@@ -506,7 +553,8 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
 
   return {
     start() {
-      if (obsMode) document.body.classList.add('obs-mode');
+      if (obsMode && !setupMode) document.body.classList.add('obs-mode');
+      if (controllerMode) document.body.classList.add('controller-mode');
       resize();
       window.addEventListener('resize', resize);
       setVrmStatus('none (upload .vrm)');
@@ -515,7 +563,20 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       setBridgeStatus('disconnected');
       setStreamStatus(import.meta.env.VITE_ENABLE_WHIP === 'true' ? 'WHIP ready (optional)' : 'OBS Browser Source mode ready');
       setFreshnessStatus('cam: off · remote: off');
-      setStatus(obsMode ? 'OBS mode ready - upload VRM from web' : 'ready - upload VRM from web');
+      if (controllerMode) {
+        setStatus('controller mode: 3D render off, relay pose ke bridge');
+      } else if (obsMode) {
+        const relayUrl = import.meta.env.VITE_BRIDGE_WS_URL || 'ws://127.0.0.1:8787';
+        connectOutput(relayUrl);
+        setStatus('OBS output mode: menunggu pose dari controller');
+      } else {
+        setStatus('ready - upload VRM from web');
+      }
+
+      // OBS Browser Source tidak bisa memakai file input: ambil VRM yang tersimpan di server.
+      const explicitVrmUrl = params.get('vrm');
+      const vrmUrl = explicitVrmUrl || (!controllerMode ? import.meta.env.VITE_VRM_API_URL : undefined);
+      if (vrmUrl) void loadVrmFromUrl(vrmUrl, !explicitVrmUrl);
       raf = window.requestAnimationFrame(frame);
     },
     dispose() {
@@ -526,9 +587,10 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       window.cancelAnimationFrame(raf);
       clearBackground(false);
       if (vrm) { scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
-      renderer.dispose();
+      renderer?.dispose();
     },
     loadVrmFromFile,
+    uploadVrmToServer,
     loadBackgroundFromFile,
     resetPose,
     resetCamera,
@@ -538,6 +600,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     calibrateCameraFacing,
     setCameraPreview,
     connectBridge,
+    connectOutput,
     disconnectBridge,
     setSourceMode,
     setPartOverride,

@@ -19,6 +19,7 @@ Aturan ini wajib diikuti agent/dev agar pekerjaan akurat dan hemat token.
 5. **Kalibrasi wajib:** sediakan aksi calibrate/reset/T-pose align saat sumber remote aktif.
 6. **VRChat world:** tidak didukung. Hanya glTF/GLB/HDRI/scene Three.js.
 7. **Broadcast default:** OBS Browser Source → MediaMTX. WHIP langsung dianggap fitur opsional dan harus feature-flagged.
+8. **Controller/output split:** mode `?controller=1` boleh mematikan render 3D; frame hasil blending dikirim lewat bridge sebagai envelope `tracking.relay` (schema di `packages/shared`) ke client `role=output`. Client output tidak boleh menerima frame OSC mentah.
 
 ## C. Aturan kode
 1. **TypeScript strict** untuk web/bridge/shared.

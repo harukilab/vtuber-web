@@ -5,6 +5,7 @@
 - **apps/bridge**: proses lokal Node.js. Terima OSC/UDP/VMC/ARKit-like packet, normalisasi, kirim ke web via WebSocket.
 - **packages/shared**: schema pesan, nama bone/blendshape, util mapping.
 - **MediaMTX (eksternal)**: server ingest/distribusi stream. Default ingest dari OBS; opsi WHIP langsung dari web.
+- **Bridge HTTP**: endpoint `POST/GET /api/vrm` untuk menyimpan VRM yang di-upload sekali (`storage/vrm/model.vrm`), diambil ulang oleh halaman output/OBS.
 
 ## 2. Alur data
 
@@ -31,6 +32,22 @@ Canvas -> OBS Browser Source -> RTMP/SRT/WHIP? -> MediaMTX
 Canvas.captureStream() -> WHIP (opsional, fase lanjut) -> MediaMTX
 ```
 
+### E. Controller terpisah + halaman output OBS (disarankan saat render controller dimatikan)
+```text
+[?controller=1]  kamera/bridge -> Blender -> TrackingFrame(final)
+      |  WS: { type: "tracking.relay", frame }
+      v
+apps/bridge (fan-out role=output)
+      |
+      v
+[?obs=1]  terima frame final -> VRM -> Canvas -> OBS Browser Source -> WHIP/RTMP -> MediaMTX
+```
+- `?controller=1`: UI + tracking aktif, `WebGLRenderer` tidak dibuat / `render()` tidak dipanggil.
+- `?obs=1`: hanya render VRM + transparan; auto-connect ke bridge via `VITE_BRIDGE_WS_URL` (default `ws://127.0.0.1:8787`) dengan `role=output`.
+- Client `role=output` **hanya** menerima `tracking.relay`; frame OSC mentah tidak dikirim ke sana (tidak ada double-write bone).
+- Controller harus klik **Connect bridge** agar relay aktif. Kalau controller belum connect, halaman OBS menampilkan pose terakhir / diam.
+- VRM di-upload sekali ke bridge HTTP (`POST /api/vrm`) lalu auto-load di semua halaman via `GET /api/vrm`.
+
 ## 3. Batasan penting
 - **Browser tidak bisa UDP/OSC langsung**: semua sumber OSC/VMC harus lewat `apps/bridge`.
 - **VRChat world tidak bisa diload langsung**: gunakan glTF/GLB/HDRI atau scene Three.js sendiri.
@@ -49,6 +66,7 @@ Pesan dari bridge ke web memakai envelope JSON:
   "meta": { "calibrated": false }
 }
 ```
+- Relay controller→output memakai envelope `{ v:1, type:"tracking.relay", ts, frame: TrackingFrame }` (schema di `packages/shared`).
 - `rot`: quaternion `[x,y,z,w]`.
 - `pos`: opsional, meter/normalized sesuai `meta.space`.
 - Kirim hanya yang berubah bila perlu optimasi; MVP boleh full frame.

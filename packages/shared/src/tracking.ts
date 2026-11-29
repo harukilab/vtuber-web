@@ -45,6 +45,16 @@ export interface TrackingFrame {
   };
 }
 
+/** Envelope untuk meneruskan frame hasil blending controller ke halaman output (OBS). */
+export const TRACKING_RELAY_TYPE = 'tracking.relay' as const;
+
+export interface TrackingRelay {
+  v: typeof TRACKING_SCHEMA_VERSION;
+  type: typeof TRACKING_RELAY_TYPE;
+  ts: number;
+  frame: TrackingFrame;
+}
+
 export const BODY_PART_PRIORITY_DEFAULT = {
   face: ['arkit', 'camera'],
   head: ['arkit', 'camera', 'vmc', 'slimevr', 'custom'],
