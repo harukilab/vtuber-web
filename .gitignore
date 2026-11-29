@@ -9,6 +9,8 @@ dist/
 coverage/
 .tmp/
 /mediamtx/
+auto.crt
+auto.key
 apps/web/.env.local
 
 # VRM hasil upload user (jangan di-commit)

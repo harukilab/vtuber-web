@@ -18,7 +18,7 @@ Paling sederhana untuk capture avatar di OBS.
 ## A2. OBS Browser Source → MediaMTX (opsional, untuk re-stream/HLS/WebRTC)
 Gunakan ini hanya kalau butuh MediaMTX sebagai server distribusi.
 
-1. Jalankan MediaMTX (contoh lokal: `webrtcAddress :8889`, `hlsAddress :8888`, `rtmpAddress :1935`).
+1. Jalankan MediaMTX: `npm run start:mediamtx` (config `mediamtx.yml`, butuh binary `mediamtx` di PATH atau `MEDIAMTX_BIN=/path/ke/mediamtx`). Port lokal: `rtmp :1935`, `hls :8888`, `webrtc :8889`.
 2. OBS Browser Source ke web app (bisa `/?obs=1`).
 3. OBS → Settings → Stream:
    - **RTMP**: `rtmp://127.0.0.1:1935/live`, stream key `stream`.
@@ -78,9 +78,9 @@ Restart dev server Vite. Tombol **Start WHIP / Stop WHIP** akan aktif.
 
 1. Jalankan bridge: `npm run dev:bridge` (default `ws://127.0.0.1:8787`).
 2. Buka **controller** di browser: `http://127.0.0.1:5173/?controller=1`
-   - UI, kamera, bridge tracking, blending, kalibrasi tetap jalan.
-   - Render 3D mati; setiap frame hasil blending dikirim ke bridge sebagai `tracking.relay`.
-   - WS bridge auto-connect saat halaman dibuka; tidak perlu klik **Connect bridge** kecuali ingin ganti URL.
+   - UI, kamera, bridge tracking, blending, kalibrasi tetap jalan. Kamera auto-start (butuh izin browser sekali; disable dengan `?camera=0`).
+   - Render 3D mati; frame hasil blending dikirim ke bridge sebagai `tracking.relay`, dibatasi maksimal 30 Hz.
+   - WS bridge auto-connect saat halaman dibuka; tidak perlu klik **Connect bridge** kecuali ingin ganti URL. Status `Relay: live/idle/offline` ada di panel.
 3. Upload VRM **satu kali** lewat panel web (input "VRM file"). Bridge menyimpannya ke `storage/vrm/model.vrm` dan menyajikannya di `http://127.0.0.1:8788/api/vrm`. Halaman output otomatis mengambilnya saat dibuka, jadi tidak perlu upload lagi.
    - Alternatif tanpa bridge HTTP: taruh file di `apps/web/public/vrm/model.vrm` lalu pakai `?obs=1&vrm=/vrm/model.vrm`.
    - Jika perlu panel di halaman output (misal upload manual/background): `?obs=1&setup=1`.
@@ -92,9 +92,13 @@ Env opsional untuk halaman output:
 ```dotenv
 VITE_BRIDGE_WS_URL=ws://127.0.0.1:8787
 VITE_VRM_API_URL=http://127.0.0.1:8788/api/vrm
+VITE_BG_API_URL=http://127.0.0.1:8788/api/background
 ```
 
-Bridge HTTP (env): `BRIDGE_HTTP_HOST`, `BRIDGE_HTTP_PORT` (default `8788`), `VRM_STORAGE_DIR` (default `storage/vrm`). Endpoint `POST /api/vrm` menerima body mentah file `.vrm`, `GET /api/vrm` mengembalikan file terakhir. CORS diizinkan; maksimal 100 MB.
+Bridge HTTP (env): `BRIDGE_HTTP_HOST`, `BRIDGE_HTTP_PORT` (default `8788`), `VRM_STORAGE_DIR` (default `storage/vrm`). Endpoint:
+- `POST/GET /api/vrm` — VRM terakhir.
+- `POST /api/background?name=scene.hdr` / `GET /api/background` — background `.hdr/.glb/.gltf` terakhir (nama asli dikirim via header `X-Background-Name`).
+CORS diizinkan; maksimal 100 MB per file. Semua aset auto-load di semua halaman saat dibuka.
 
 Catatan:
 - Halaman `?obs=1` harus tetap terlihat (jangan minimize) supaya `requestAnimationFrame` tidak di-throttle. Kalau controller mati, relay berhenti dan avatar kembali ke pose rest setelah ~1,2 detik.

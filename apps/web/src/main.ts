@@ -1,7 +1,7 @@
 import './style.css';
 import { BODY_PARTS, type BodyPart, type SourcePreference } from '@vtuber-web/shared';
 import { createApp } from './app';
-import { vrmApiUrl } from './config';
+import { backgroundApiUrl, vrmApiUrl } from './config';
 
 const viewport = document.getElementById('viewport');
 const vrmFile = document.getElementById('vrm-file');
@@ -32,6 +32,7 @@ const statusBg = document.getElementById('status-bg');
 const statusCamera = document.getElementById('status-camera');
 const statusBridge = document.getElementById('status-bridge');
 const statusFreshness = document.getElementById('status-freshness');
+const statusRelay = document.getElementById('status-relay');
 const statusStream = document.getElementById('status-stream');
 const debugLog = document.getElementById('debug-log');
 
@@ -43,7 +44,7 @@ const ok = viewport instanceof HTMLElement && vrmFile instanceof HTMLInputElemen
   && whipUrl instanceof HTMLInputElement && whipStart instanceof HTMLButtonElement && whipStop instanceof HTMLButtonElement
   && obsUrlNormal instanceof HTMLInputElement && obsUrlClean instanceof HTMLInputElement && obsUrlController instanceof HTMLInputElement
   && status instanceof HTMLElement && statusVrm instanceof HTMLElement && statusBg instanceof HTMLElement
-  && statusCamera instanceof HTMLElement && statusBridge instanceof HTMLElement && statusFreshness instanceof HTMLElement && statusStream instanceof HTMLElement
+  && statusCamera instanceof HTMLElement && statusBridge instanceof HTMLElement && statusFreshness instanceof HTMLElement && statusRelay instanceof HTMLElement && statusStream instanceof HTMLElement
   && debugLog instanceof HTMLElement;
 if (!ok) throw new Error('Missing required DOM elements');
 
@@ -62,6 +63,7 @@ const overrideSelects = BODY_PARTS.map((part) => {
 
 const whipEnabled = import.meta.env.VITE_ENABLE_WHIP === 'true';
 const vrmSaveUrl = vrmApiUrl();
+const bgSaveUrl = backgroundApiUrl();
 bridgeUrl.value = import.meta.env.VITE_BRIDGE_WS_URL || bridgeUrl.value;
 whipUrl.value = import.meta.env.VITE_MEDIAMTX_WHIP_URL || whipUrl.value;
 whipStart.disabled = !whipEnabled;
@@ -73,7 +75,7 @@ obsUrlClean.value = `${baseUrl}?obs=1`;
 obsUrlController.value = `${baseUrl}?controller=1`;
 
 const app = createApp({
-  viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, cameraVideo,
+  viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, statusRelay, cameraVideo,
   onDebug: pushDebug,
 });
 app.start();
@@ -89,7 +91,17 @@ vrmFile.addEventListener('change', async () => {
   }
   vrmFile.value = '';
 });
-bgFile.addEventListener('change', async () => { const file = bgFile.files?.[0]; if (file) { await app.loadBackgroundFromFile(file); bgFile.value = ''; } });
+bgFile.addEventListener('change', async () => {
+  const file = bgFile.files?.[0];
+  if (!file) return;
+  await app.loadBackgroundFromFile(file);
+  try {
+    await app.uploadBackgroundToServer(file, bgSaveUrl);
+  } catch (err) {
+    pushDebug(`Background server save failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  bgFile.value = '';
+});
 resetPose.addEventListener('click', () => app.resetPose());
 resetCamera.addEventListener('click', () => app.resetCamera());
 clearBg.addEventListener('click', () => app.clearBackground());

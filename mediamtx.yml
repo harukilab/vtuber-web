@@ -1,0 +1,18 @@
+# MediaMTX untuk vtuber-web (dev lokal, tanpa credential).
+# Jalankan: npm run start:mediamtx   (butuh binary `mediamtx` di PATH, atau set MEDIAMTX_BIN)
+# OBS: RTMP rtmp://127.0.0.1:1935/live , stream key `stream`
+# OBS WHIP (opsional): http://127.0.0.1:8889/live/stream/whip
+# Tonton: WebRTC http://127.0.0.1:8889/live/stream , HLS http://127.0.0.1:8888/live/stream/index.m3u8
+
+rtmpAddress: :1935
+hlsAddress: :8888
+webrtcAddress: :8889
+# Dev lokal: matikan MoQ agar MediaMTX tidak membuat auto.crt/auto.key.
+moq: false
+webrtcAllowOrigins:
+  - '*'
+
+paths:
+  live:
+    # publish dari OBS / WHIP; izinkan baca untuk monitoring & penonton
+    source: publisher

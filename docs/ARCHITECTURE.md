@@ -5,7 +5,7 @@
 - **apps/bridge**: proses lokal Node.js. Terima OSC/UDP/VMC/ARKit-like packet, normalisasi, kirim ke web via WebSocket.
 - **packages/shared**: schema pesan, nama bone/blendshape, util mapping.
 - **MediaMTX (eksternal)**: server ingest/distribusi stream. Default ingest dari OBS; opsi WHIP langsung dari web.
-- **Bridge HTTP**: endpoint `POST/GET /api/vrm` untuk menyimpan VRM yang di-upload sekali (`storage/vrm/model.vrm`), diambil ulang oleh halaman output/OBS.
+- **Bridge HTTP**: endpoint `POST/GET /api/vrm` dan `/api/background` untuk menyimpan VRM/background yang di-upload sekali (`storage/vrm/`), diambil ulang oleh semua halaman.
 
 ## 2. Alur data
 
@@ -46,7 +46,8 @@ apps/bridge (fan-out role=output)
 - `?obs=1`: hanya render VRM + transparan; auto-connect ke bridge via `VITE_BRIDGE_WS_URL` (default `ws://127.0.0.1:8787`) dengan `role=output`.
 - Client `role=output` **hanya** menerima `tracking.relay`; frame OSC mentah tidak dikirim ke sana (tidak ada double-write bone).
 - Controller dan halaman OBS auto-connect WS ke bridge sejak awal sesi (default `ws://127.0.0.1:8787`); tombol **Connect bridge** tetap tersedia untuk ganti URL. Kalau controller mati, relay berhenti dan avatar OBS pelan-pelan kembali ke pose rest.
-- VRM di-upload sekali ke bridge HTTP (`POST /api/vrm`) lalu auto-load di semua halaman via `GET /api/vrm`.
+- VRM/background di-upload sekali ke bridge HTTP (`POST /api/vrm`, `POST /api/background?name=...`) lalu auto-load di semua halaman.
+- Render loop dan relay dibatasi 30 FPS/Hz; WS auto-connect + reconnect 2 detik; status relay ditampilkan di panel controller.
 
 ## 3. Batasan penting
 - **Browser tidak bisa UDP/OSC langsung**: semua sumber OSC/VMC harus lewat `apps/bridge`.

@@ -17,6 +17,8 @@
 - [x] Fase 6 (sebagian): `docs/TRACKERS.md`, `docs/SMOKE.md`, `npm run dev`, `npm run start:web`, unit test mapping OSC.
 - [x] Split controller/output: `?controller=1` matikan render 3D + relay frame hasil blending via bridge (`tracking.relay`, `role=output`) ke `?obs=1` untuk OBS Browser Source → MediaMTX.
 - [x] VRM tersimpan di server bridge (`POST/GET /api/vrm`, `storage/vrm/model.vrm`), auto-load di semua halaman tanpa upload ulang.
+- [x] Background/HDR tersimpan di server (`POST/GET /api/background`), auto-load di semua halaman.
+- [x] Siap livestream: `mediamtx.yml` + `npm run start:mediamtx`, throttle relay 30 Hz, FPS cap 30, auto-start kamera, indikator relay.
 
 ## Sedang dikerjakan
 - [ ] Tidak ada task aktif; verifikasi selesai sampai batas environment ini.
@@ -69,3 +71,4 @@
 - 2026-11-23: Fase 3 bridge OSC/VMC dasar; Fase 4 blender + source mode; Fase 5 WHIP.
 - 2026-11-23: SlimeVR VRChat OSC mapping + VMC alias/root, kalibrasi remote, per-part override, stale/FPS UI, unit test, docs TRACKERS/SMOKE, script dev.
 - 2026-11-29: Mode controller terpisah (render off) + relay `tracking.relay` lewat bridge ke halaman output/OBS; VRM disimpan di server bridge.
+- 2026-11-29: Kesediaan livestream — background server, MediaMTX config/script, throttle 30 Hz, FPS cap, auto camera, indikator relay.

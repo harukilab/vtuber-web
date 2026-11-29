@@ -12,6 +12,7 @@
     "dev:web": "npm run -w @vtuber-web/web dev",
     "dev:bridge": "npm run -w @vtuber-web/bridge dev",
     "start:web": "npm run -w @vtuber-web/web preview",
+    "start:mediamtx": "bash scripts/start-mediamtx.sh",
     "build": "npm run -ws --if-present build",
     "typecheck": "npm run -ws --if-present typecheck",
     "test": "npm run -ws --if-present test",

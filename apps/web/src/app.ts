@@ -15,7 +15,7 @@ import { createCameraTracker, type CameraTracker } from './tracking/camera';
 import { createBridgeClient, type BridgeClient } from './tracking/bridge';
 import { mergeFrames, type SourceMode } from './tracking/blender';
 import { createWhipPublisher, type WhipPublisher } from './stream/whip';
-import { bridgeWsUrl, vrmApiUrl } from './config';
+import { backgroundApiUrl, bridgeWsUrl, vrmApiUrl } from './config';
 
 export interface AppElements {
   viewport: HTMLElement;
@@ -26,6 +26,7 @@ export interface AppElements {
   statusBridge: HTMLElement;
   statusStream: HTMLElement;
   statusFreshness: HTMLElement;
+  statusRelay: HTMLElement;
   cameraVideo: HTMLVideoElement;
   onDebug?: (msg: string) => void;
 }
@@ -36,6 +37,7 @@ export interface App {
   loadVrmFromFile(file: File): Promise<void>;
   uploadVrmToServer(file: File, url: string): Promise<void>;
   loadBackgroundFromFile(file: File): Promise<void>;
+  uploadBackgroundToServer(file: File, url: string): Promise<void>;
   resetPose(): void;
   resetCamera(): void;
   clearBackground(setStatusMsg?: boolean): void;
@@ -58,7 +60,7 @@ const DEFAULT_BG = 0x20242a;
 const CAM_POS = new THREE.Vector3(0, 1.4, 2.2);
 const CAM_TARGET = new THREE.Vector3(0, 1.3, 0);
 
-export function createApp({ viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, cameraVideo, onDebug }: AppElements): App {
+export function createApp({ viewport, status, statusVrm, statusBg, statusCamera, statusBridge, statusStream, statusFreshness, statusRelay, cameraVideo, onDebug }: AppElements): App {
   const params = new URLSearchParams(window.location.search);
   const obsMode = params.get('obs') === '1' || params.get('clean') === '1';
   const setupMode = params.get('setup') === '1';
@@ -132,6 +134,10 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
   let fps = 0;
   const clock = new THREE.Clock();
   const q = new THREE.Quaternion();
+  const TARGET_FPS = 30;
+  const RELAY_INTERVAL_MS = 1000 / TARGET_FPS;
+  let frameAccumulator = 0;
+  let lastRelayAt = 0;
 
   const dbg = (msg: string) => { console.log('[vtuber]', msg); onDebug?.(msg); };
   const setStatus = (text: string) => { status.textContent = `Status: ${text}`; dbg(`status: ${text}`); };
@@ -141,6 +147,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
   const setBridgeStatus = (text: string) => { statusBridge.textContent = `Bridge: ${text}`; dbg(`bridge: ${text}`); };
   const setStreamStatus = (text: string) => { statusStream.textContent = `Stream: ${text}`; };
   const setFreshnessStatus = (text: string) => { statusFreshness.textContent = `Sources: ${text}`; };
+  const setRelayStatus = (text: string) => { statusRelay.textContent = `Relay: ${text}`; };
 
   function resize() {
     const w = viewport.clientWidth || 1;
@@ -151,12 +158,23 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
   }
 
   function frame() {
-    const dt = clock.getDelta();
-    relaxIdleBones(Date.now());
-    vrm?.update(dt);
-    updateFreshness(Date.now());
-    renderer?.render(scene, camera);
     raf = window.requestAnimationFrame(frame);
+    frameAccumulator += clock.getDelta();
+    if (frameAccumulator < 1 / TARGET_FPS) return;
+    const dt = frameAccumulator;
+    frameAccumulator = 0;
+    const now = Date.now();
+    relaxIdleBones(now);
+    vrm?.update(dt);
+    updateFreshness(now);
+    updateRelayIndicator(now);
+    renderer?.render(scene, camera);
+  }
+
+  function updateRelayIndicator(now: number) {
+    if (!controllerMode) return;
+    const wsLive = bridgeClient?.getStatus() === 'connected';
+    setRelayStatus(wsLive && now - lastRelayAt < 2000 ? 'live' : wsLive ? 'idle (no frame)' : 'offline');
   }
 
   function clearBackground(setMsg = true) {
@@ -219,6 +237,33 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       const msg = err instanceof Error ? err.message : String(err);
       if (quietIfMissing) dbg(`auto-load VRM skipped: ${msg}`);
       else setStatus(`auto-load VRM failed: ${msg}`);
+    }
+  }
+
+  async function uploadBackgroundToServer(file: File, url: string) {
+    const endpoint = `${url}${url.includes('?') ? '&' : '?'}name=${encodeURIComponent(file.name)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    setStatus(`Background tersimpan di server: ${file.name}`);
+  }
+
+  async function loadBackgroundFromUrl(url: string, quietIfMissing = false) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.status === 404 && quietIfMissing) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const raw = decodeURIComponent(res.headers.get('X-Background-Name') ?? 'background.hdr');
+      const name = raw.split('/').pop() || 'background.hdr';
+      await loadBackgroundFromFile(new File([blob], name, { type: blob.type || 'application/octet-stream' }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (quietIfMissing) dbg(`auto-load background skipped: ${msg}`);
+      else setStatus(`auto-load background failed: ${msg}`);
     }
   }
 
@@ -380,7 +425,10 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     if (key === 'camera') rawCameraFrame = frame;
     latest[key] = key === 'remote' ? applyRemoteCalibration(frame) : applyCalibration(frame, cameraCalibration);
     const merged = mergeFrames(latest, sourceMode, partOverrides);
-    if (controllerMode) bridgeClient?.sendRelay(merged);
+    if (controllerMode && Date.now() - lastRelayAt >= RELAY_INTERVAL_MS) {
+      bridgeClient?.sendRelay(merged);
+      lastRelayAt = Date.now();
+    }
     const applied = applyToVrm(merged);
     if (Date.now() - lastIngestLog > 2000) {
       const miss = applied.missed?.length ? ` missed=[${applied.missed.join(',')}]` : '';
@@ -564,6 +612,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       setBridgeStatus('disconnected');
       setStreamStatus(import.meta.env.VITE_ENABLE_WHIP === 'true' ? 'WHIP ready (optional)' : 'OBS Browser Source mode ready');
       setFreshnessStatus('cam: off · remote: off');
+      setRelayStatus('idle');
       // WS aktif sejak awal sesi; tombol Connect bridge tetap bisa untuk ganti URL.
       if (controllerMode) {
         connectBridge(bridgeWsUrl());
@@ -580,6 +629,11 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
       const explicitVrmUrl = params.get('vrm');
       const vrmUrl = explicitVrmUrl || (!controllerMode ? vrmApiUrl() : undefined);
       if (vrmUrl) void loadVrmFromUrl(vrmUrl, !explicitVrmUrl);
+      if (!controllerMode) void loadBackgroundFromUrl(backgroundApiUrl(), true);
+      // Kamera butuh permission browser; coba otomatis, fallback ke tombol Start camera.
+      if (!obsMode && params.get('camera') !== '0') {
+        void startCamera().catch((err) => dbg(`auto camera skipped: ${err instanceof Error ? err.message : String(err)}`));
+      }
       raf = window.requestAnimationFrame(frame);
     },
     dispose() {
@@ -594,6 +648,7 @@ export function createApp({ viewport, status, statusVrm, statusBg, statusCamera,
     },
     loadVrmFromFile,
     uploadVrmToServer,
+    uploadBackgroundToServer,
     loadBackgroundFromFile,
     resetPose,
     resetCamera,
